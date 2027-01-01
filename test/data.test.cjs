@@ -1,6 +1,15 @@
 // test/data.test.cjs
 const { describe, it } = require('node:test');
-const { readText, compareBytes, datasets } = require('./helpers.cjs');
+const {
+  readText,
+  parseCsv,
+  parseXml,
+  compareBytes,
+  datasets,
+} = require('./helpers.cjs');
+
+const XML_ENTITY_RE = /&(?:amp|lt|gt|quot|apos|#\d+|#x[\da-fA-F]+);/i;
+const XML_TAG_RE = /<[^>]*>/;
 
 describe('JSON', () => {
   for (const { name, values } of datasets) {
@@ -12,6 +21,14 @@ describe('JSON', () => {
         t.assert.strictEqual(typeof value, 'string', `${name}[${i}] must be a string`);
         t.assert.notStrictEqual(value.trim(), '', `${name}[${i}] must not be empty`);
         t.assert.strictEqual(value, value.trim(), `${name}[${i}] must not be padded`);
+        t.assert.ok(
+          !XML_ENTITY_RE.test(value),
+          `${name}[${i}] must not contain an unescaped XML entity: ${value}`
+        );
+        t.assert.ok(
+          !XML_TAG_RE.test(value),
+          `${name}[${i}] must not contain raw XML markup: ${value}`
+        );
       });
 
       t.assert.strictEqual(
@@ -31,15 +48,14 @@ describe('JSON', () => {
 
 describe('CSV', () => {
   for (const { name, singular, values } of datasets) {
-    it(`${name}.csv has a ${singular} header and one row per entry`, (t) => {
-      const lines = readText(`${name}.csv`).trimEnd().split('\n');
+    it(`${name}.csv has a ${singular} header and decoded rows matching JSON`, (t) => {
+      const { header, values: rows } = parseCsv(readText(`${name}.csv`));
 
-      t.assert.ok(lines.length > 1, `${name}.csv should have a header and data`);
-      t.assert.strictEqual(lines[0], singular, `header should be ${singular}`);
-      t.assert.strictEqual(
-        lines.length - 1,
-        values.length,
-        `${name}.csv rows should match the JSON length`
+      t.assert.strictEqual(header, singular, `header should be ${singular}`);
+      t.assert.deepStrictEqual(
+        rows,
+        values,
+        `${name}.csv values should match ${name}.json`
       );
     });
   }
@@ -47,17 +63,13 @@ describe('CSV', () => {
 
 describe('XML', () => {
   for (const { name, singular, values } of datasets) {
-    it(`${name}.xml declares <${name}> and one <${singular}> per entry`, (t) => {
-      const xml = readText(`${name}.xml`);
+    it(`${name}.xml is well-formed and decoded elements match JSON`, (t) => {
+      const parsed = parseXml(readText(`${name}.xml`), name, singular);
 
-      t.assert.ok(xml.startsWith('<?xml'), `${name}.xml should start with an XML declaration`);
-      t.assert.ok(xml.includes(`<${name}>`), `${name}.xml should contain the <${name}> root`);
-
-      const elements = xml.match(new RegExp(`<${singular}>`, 'g')) ?? [];
-      t.assert.strictEqual(
-        elements.length,
-        values.length,
-        `${name}.xml should have ${values.length} <${singular}> elements`
+      t.assert.deepStrictEqual(
+        parsed,
+        values,
+        `${name}.xml values should match ${name}.json`
       );
     });
   }
