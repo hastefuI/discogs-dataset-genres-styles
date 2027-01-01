@@ -33,7 +33,7 @@ https://unpkg.com/discogs-dataset-genres-styles/dist/styles.csv
 Add a version to pin a specific release:
 
 ```
-https://cdn.jsdelivr.net/npm/discogs-dataset-genres-styles@1.9.0/dist/genres.json
+https://cdn.jsdelivr.net/npm/discogs-dataset-genres-styles@3.0.0/dist/genres.json
 ```
 
 ## Usage
@@ -83,14 +83,25 @@ Server-side (Express):
 ```javascript
 import { genres } from 'discogs-dataset-genres-styles';
 
+const escapeHtml = (value) =>
+  value.replace(/[&<>'"]/g, (ch) => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    "'": '&#39;',
+    '"': '&quot;',
+  }[ch]));
+
 app.get('/genres', (req, res) => {
-  const html = genres.map(genre => `<option>${genre}</option>`).join('');
+  const html = genres
+    .map(genre => `<option>${escapeHtml(genre)}</option>`)
+    .join('');
   res.send(html);
 });
 ```
 
 Client-side:
-```xml
+```html
 <select hx-get="/genres" hx-trigger="load"></select>
 ```
 
@@ -110,7 +121,7 @@ function GenreSelect({ value, onChange }) {
 
 ### Vue
 
-```javascript
+```vue
 <script setup>
 import { genres } from 'discogs-dataset-genres-styles';
 </script>
