@@ -1,6 +1,7 @@
 // test/extract.test.cjs
 const { describe, it } = require('node:test');
 const { spawnSync } = require('node:child_process');
+const { createHash } = require('node:crypto');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
@@ -97,6 +98,35 @@ describe('extract script', { skip: !hasCommand('jq') && 'jq is not installed' },
       parseXml(out('styles.xml'), 'styles', 'style'),
       EXPECTED_STYLES
     );
+  });
+
+  it('reuses verified exports and rebuilds a changed output', (t) => {
+    const cwd = fs.mkdtempSync(path.join(os.tmpdir(), 'discogs-dataset-'));
+    t.after(() => fs.rmSync(cwd, { recursive: true, force: true }));
+
+    const dump = 'discogs_20261201_releases.xml.gz';
+    const bytes = zlib.gzipSync(FIXTURE_XML);
+    const digest = createHash('sha256').update(bytes).digest('hex');
+    fs.writeFileSync(path.join(cwd, dump), bytes);
+    fs.writeFileSync(path.join(cwd, 'discogs_20261201_CHECKSUM.txt'), `${digest}  ${dump}\n`);
+    fs.writeFileSync(path.join(cwd, 'README.md'), '<!-- LAST_UPDATED -->\n');
+    fs.cpSync(root('scripts'), path.join(cwd, 'scripts'), { recursive: true });
+    fs.copyFileSync(root('Makefile'), path.join(cwd, 'Makefile'));
+    fs.writeFileSync(path.join(cwd, 'scripts/discogs-fetch-data-dump.sh'), `#!/bin/sh\necho ${dump}\n`);
+
+    const env = buildEnv(cwd);
+    const build = () => {
+      const result = spawnSync('make', ['dataset'], { cwd, env, encoding: 'utf8' });
+      t.assert.strictEqual(result.status, 0, result.stderr);
+      return result.stdout;
+    };
+
+    build();
+    t.assert.match(build(), /Dataset up to date/);
+    const styles = path.join(cwd, 'dist/styles.json');
+    fs.writeFileSync(styles, '[]');
+    build();
+    t.assert.deepStrictEqual(JSON.parse(fs.readFileSync(styles, 'utf8')), EXPECTED_STYLES);
   });
 
   it('exits non-zero when no dump filename is provided', (t) => {

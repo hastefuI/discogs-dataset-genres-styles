@@ -1,3 +1,4 @@
 *.gz
 *_CHECKSUM.txt
+.dataset.sha256
 .DS_Store
