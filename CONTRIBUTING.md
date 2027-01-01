@@ -64,11 +64,35 @@ fix: resolve the ESM subpath imports
 docs: correct the badge links in the README
 ```
 
-Sign commits where possible.
+Sign every commit.
 
 ## Releases
 
-Maintainers publish releases with the Release workflow in GitHub Actions. The workflow takes a patch, minor, or major bump, then tests, tags, publishes to NPM, and creates a GitHub Release.
+Maintainers bump the version locally with `npm version minor --no-git-tag-version`
+(or use `patch` or `major`). Update the pinned CDN example in the README, run
+`npm test` and inspect `npm pack --dry-run`. Review and stage the changes.
+
+Sign the commit and the annotated tag with the repository's signing key. Use
+the package version and dump date for the tag. GitHub uses the tag message
+as the release notes. These commands show the January 2027 release.
+
+```bash
+$ git commit -S -m "chore(release): publish the January 2027 dataset as v3.1.0"
+$ git verify-commit HEAD
+$ git tag -s v3.1.0+20270101 -m "Dataset from discogs_20270101_releases.xml.gz"
+$ git verify-tag v3.1.0+20270101
+$ git push --atomic origin main refs/tags/v3.1.0+20270101
+```
+
+Stop if signing or verification fails. Pushing the tag triggers the Release
+workflow. It runs tests, checks both signatures with GitHub and attaches the
+six exports to the GitHub release.
+
+Publish to [npm](https://www.npmjs.com/package/discogs-dataset-genres-styles)
+locally from the same clean, tagged commit. Use browser login and your security
+key, then run `npm publish --access public` and complete the browser challenge.
+Check `npm view discogs-dataset-genres-styles@latest version gitHead` against
+the tag before announcing the release.
 
 ## Security
 

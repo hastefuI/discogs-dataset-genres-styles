@@ -33,7 +33,7 @@ https://unpkg.com/discogs-dataset-genres-styles/dist/styles.csv
 Add a version to pin a specific release:
 
 ```
-https://cdn.jsdelivr.net/npm/discogs-dataset-genres-styles@3.0.0/dist/genres.json
+https://cdn.jsdelivr.net/npm/discogs-dataset-genres-styles@3.1.0/dist/genres.json
 ```
 
 ## Usage
@@ -137,7 +137,7 @@ import { genres } from 'discogs-dataset-genres-styles';
 
 This repository is up to date with the Discogs Data Dump last published:
 
-<!-- LAST_UPDATED -->discogs_20261201_releases.xml.gz [7e332563] (extracted 2026-12-31)
+<!-- LAST_UPDATED -->discogs_20270101_releases.xml.gz [2c3dccb3] (extracted 2027-01-01)
 
 ## License
 
