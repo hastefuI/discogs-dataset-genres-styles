@@ -126,7 +126,7 @@ import { genres } from 'discogs-dataset-genres-styles';
 
 This repository is up to date with the Discogs Data Dump last published:
 
-<!-- LAST_UPDATED -->discogs_20260801_releases.xml.gz [325d0ad0] (extracted 2026-08-30)
+<!-- LAST_UPDATED -->discogs_20261201_releases.xml.gz [7e332563] (extracted 2026-12-31)
 
 ## License
 
