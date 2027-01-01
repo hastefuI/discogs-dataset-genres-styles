@@ -2,7 +2,7 @@
 # Extracts a list of genres and styles from a given Discogs Data Dump Release.
 # Usage: ./discogs-extract-genres-styles.sh discogs_YYYYMMDD_releases.xml.gz
 # Produces: dist/genres.{json,csv,xml} and dist/styles.{json,csv,xml}
-# Requirements: pigz, jq, grep, sed, awk, sort
+# Requirements: pigz, jq, grep, sed, awk, sort (optional: rg for faster scanning)
 
 set -euo pipefail
 
@@ -54,10 +54,15 @@ TAGS="${TMP_DIR}/tags.raw"
 GENRES_SORTED="${TMP_DIR}/genres.sorted"
 STYLES_SORTED="${TMP_DIR}/styles.sorted"
 
+matcher=(grep -oE)
+if command -v rg >/dev/null 2>&1; then
+  matcher=(rg --no-config --text --no-unicode -o)
+fi
+
 # Keep this a plain pipeline. Bash does not wait for >(...) substitutions, so
 # sorting their output can start before the last matches are written.
 pigz -dc "${FILENAME}" \
-  | LC_ALL=C grep -oE '<(genre|style)>[^<]*</(genre|style)>' \
+  | LC_ALL=C "${matcher[@]}" '<(genre|style)>[^<]*</(genre|style)>' \
   | LC_ALL=C awk '!seen[$0]++' \
   > "${TAGS}"
 
