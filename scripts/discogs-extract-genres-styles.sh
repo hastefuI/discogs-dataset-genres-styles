@@ -50,24 +50,29 @@ export_xml() {
 
 echo "Extracting genres and styles from ${FILENAME} (this may take a moment) ..."
 
-pigz -dc "${FILENAME}" | tee \
-  >(grep -o '<genre>[^<]*</genre>' \
-      | sed -E 's#^<genre>([^<]+)</genre>$#\1#; s/&amp;/\&/g' \
-      | awk -v min_len="${MIN_LENGTH}" 'length($0) >= min_len' \
-      > "${TMP_DIR}/genres.raw") \
-  >(grep -o '<style>[^<]*</style>' \
-      | sed -E 's#^<style>([^<]+)</style>$#\1#; s/&amp;/\&/g' \
-      | awk -v min_len="${MIN_LENGTH}" 'length($0) >= min_len' \
-      > "${TMP_DIR}/styles.raw") \
-  > /dev/null
-
-echo "Post-processing ..."
-
+TAGS="${TMP_DIR}/tags.raw"
 GENRES_SORTED="${TMP_DIR}/genres.sorted"
 STYLES_SORTED="${TMP_DIR}/styles.sorted"
 
-LC_ALL=C sort -u "${TMP_DIR}/genres.raw" > "${GENRES_SORTED}"
-LC_ALL=C sort -u "${TMP_DIR}/styles.raw" > "${STYLES_SORTED}"
+# Keep this a plain pipeline. Bash does not wait for >(...) substitutions, so
+# sorting their output can start before the last matches are written.
+pigz -dc "${FILENAME}" \
+  | LC_ALL=C grep -oE '<(genre|style)>[^<]*</(genre|style)>' \
+  | LC_ALL=C awk '!seen[$0]++' \
+  > "${TAGS}"
+
+echo "Post-processing ..."
+
+sorted_values() {
+  local tag="$1"
+  sed -nE "s#^<${tag}>([^<]+)</${tag}>\$#\1#p" "${TAGS}" \
+    | sed 's/&amp;/\&/g' \
+    | awk -v min_len="${MIN_LENGTH}" 'length($0) >= min_len' \
+    | LC_ALL=C sort -u
+}
+
+sorted_values genre > "${GENRES_SORTED}"
+sorted_values style > "${STYLES_SORTED}"
 
 echo "Exporting JSON ..."
 jq -R -s 'split("\n") | map(select(length > 0))' < "${GENRES_SORTED}" > dist/genres.json
