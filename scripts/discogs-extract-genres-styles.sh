@@ -36,14 +36,11 @@ export_xml() {
   {
     echo '<?xml version="1.0" encoding="UTF-8"?>'
     echo "<${root}>"
-    while IFS= read -r line; do
-      [ -z "$line" ] && continue
-      esc=$(printf '%s' "$line" \
-        | sed -e 's/&/\&amp;/g' \
-              -e 's/</\&lt;/g' \
-              -e 's/>/\&gt;/g')
-      printf '  <%s>%s</%s>\n' "$element" "$esc" "$element"
-    done < "$input"
+    sed -e '/^$/d' \
+        -e 's/&/\&amp;/g' \
+        -e 's/</\&lt;/g' \
+        -e 's/>/\&gt;/g' \
+        -e "s|^.*\$|  <${element}>&</${element}>|" "$input"
     echo "</${root}>"
   } > "$output"
 }
